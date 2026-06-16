@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Radar</title>
+    <meta name="description" content="A modern and elegant web radar tracking BigQuery release notes and updates. Select and share updates directly to Twitter/X.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Dashboard Stats -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-square-poll-vertical"></i>
+                </div>
+                <h2>BQ Radar</h2>
+            </div>
+            
+            <nav class="stats-panel">
+                <h3>radar statistics</h3>
+                <div class="stat-card" id="stat-total">
+                    <span class="stat-value">-</span>
+                    <span class="stat-label">Total Updates</span>
+                </div>
+                <div class="stat-card" id="stat-features">
+                    <span class="stat-value">-</span>
+                    <span class="stat-label">Features</span>
+                </div>
+                <div class="stat-card" id="stat-issues">
+                    <span class="stat-value">-</span>
+                    <span class="stat-label">Issues & Breaking</span>
+                </div>
+                <div class="stat-card" id="stat-others">
+                    <span class="stat-value">-</span>
+                    <span class="stat-label">Changes & Announcements</span>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <p>Google Cloud BigQuery</p>
+                <span class="feed-source"><a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank"><i class="fa-solid fa-rss"></i> XML Feed Source</a></span>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="app-header">
+                <div class="header-title-wrapper">
+                    <h1>BigQuery Release Radar</h1>
+                    <p class="subtitle">Stay updated with Google BigQuery changes, features, and fixes.</p>
+                </div>
+                
+                <div class="header-actions">
+                    <span class="last-updated-text" id="last-updated-time">Checking for updates...</span>
+                    <button class="btn btn-refresh" id="btn-refresh" title="Refresh Release Notes">
+                        <i class="fa-solid fa-arrows-rotate" id="refresh-icon"></i>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Offline / Fallback Warning -->
+            <div class="notification warning hidden" id="offline-warning">
+                <div class="notification-icon">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div class="notification-content">
+                    <h4>Working Offline / Cache Mode</h4>
+                    <p>Unable to connect to live Google Cloud feeds. Showing cached or local fallback release data.</p>
+                </div>
+            </div>
+
+            <!-- Filter and Search Bar -->
+            <div class="controls-panel">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, UDF, Index)..." autocomplete="off">
+                </div>
+                
+                <div class="filter-pills" id="filter-container">
+                    <button class="filter-pill active" data-filter="all">All Updates</button>
+                    <button class="filter-pill" data-filter="Feature"><span class="dot dot-feature"></span>Features</button>
+                    <button class="filter-pill" data-filter="Issue"><span class="dot dot-issue"></span>Issues</button>
+                    <button class="filter-pill" data-filter="Breaking"><span class="dot dot-breaking"></span>Breaking</button>
+                    <button class="filter-pill" data-filter="Change"><span class="dot dot-change"></span>Changes</button>
+                    <button class="filter-pill" data-filter="Announcement"><span class="dot dot-announcement"></span>Announcements</button>
+                </div>
+            </div>
+
+            <!-- Timeline/Release Feed -->
+            <div class="feed-container">
+                <!-- Loading Skeleton -->
+                <div class="skeleton-feed" id="skeleton-loader">
+                    <div class="skeleton-card">
+                        <div class="skeleton-line skeleton-title"></div>
+                        <div class="skeleton-line skeleton-text-1"></div>
+                        <div class="skeleton-line skeleton-text-2"></div>
+                    </div>
+                    <div class="skeleton-card">
+                        <div class="skeleton-line skeleton-title"></div>
+                        <div class="skeleton-line skeleton-text-1"></div>
+                        <div class="skeleton-line skeleton-text-2"></div>
+                    </div>
+                </div>
+
+                <!-- Feed Output -->
+                <div class="release-timeline hidden" id="release-timeline">
+                    <!-- Dynamic rendering here -->
+                </div>
+
+                <!-- Empty State -->
+                <div class="empty-state hidden" id="empty-state">
+                    <div class="empty-icon">
+                        <i class="fa-solid fa-box-open"></i>
+                    </div>
+                    <h3>No matching release notes found</h3>
+                    <p>Try refining your search keyword or selecting a different filter option.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Tweet Customization Modal (Drawer) -->
+    <div class="modal-overlay hidden" id="tweet-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Compose Tweet</h3>
+                <button class="btn-close" id="btn-close-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-instructions">Customize your tweet before posting to Twitter/X:</p>
+                <div class="tweet-preview-box">
+                    <div class="tweet-user-meta">
+                        <div class="tweet-avatar"><i class="fa-solid fa-user"></i></div>
+                        <div class="tweet-names">
+                            <span class="display-name">BigQuery Developer</span>
+                            <span class="username">@bq_radar</span>
+                        </div>
+                    </div>
+                    <textarea class="tweet-textarea" id="tweet-text" rows="5" maxlength="280"></textarea>
+                    <div class="tweet-char-count-wrapper">
+                        <span id="char-counter">0 / 280</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btn-cancel-tweet">Cancel</button>
+                <button class="btn btn-primary btn-tweet-submit" id="btn-post-tweet">
+                    <i class="fa-brands fa-x-twitter"></i> Post to X / Twitter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
